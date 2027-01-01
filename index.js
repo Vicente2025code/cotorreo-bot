@@ -3806,51 +3806,11 @@ app.get("/", (req, res) => res.send("OK"));
 
 // ================================
 // ================================
-// MUNDIAL 2026 — ENDPOINT + CRON DIARIO 7 PM CR
+// MUNDIAL 2026 — campana de la quiniela: RETIRADA
 // ================================
-const mundialBroadcast = require("./services/mundialBroadcast");
-
-// Endpoint protegido para disparar oleada manualmente o via webhook externo
-app.post("/cron/mundial-oleada", async (req, res) => {
-  const token = req.query.token || req.headers["x-cron-token"];
-  const expected = process.env.MUNDIAL_CRON_TOKEN || "MAR2103-mundial-cron";
-  if (token !== expected) {
-    return res.status(401).json({ error: "token invalido" });
-  }
-  const force = req.query.force === "true";
-  const limit = req.query.limit ? parseInt(req.query.limit, 10) : null;
-  console.log(`[Mundial] Trigger HTTP — force=${force} limit=${limit}`);
-  try {
-    const r = await mundialBroadcast.ejecutarOleada({ force, limit });
-    res.json(r);
-  } catch (e) {
-    console.error("[Mundial] Error:", e);
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// Cron interno node-cron — DESACTIVADO 2026-09-15
-// El Mundial ya terminó. El cron seguía enganchando contactos nuevos con tag
-// cotorreo_crm cada tarde a las 6 PM y les mandaba la invitación a la quiniela.
-// El endpoint HTTP /cron/mundial-oleada queda por si se necesita disparar manual.
-/*
-try {
-  const cron = require("node-cron");
-  cron.schedule("0 18 * * *", async () => {
-    console.log("[Mundial] CRON disparado 6pm CR");
-    try {
-      const r = await mundialBroadcast.ejecutarOleada({});
-      console.log("[Mundial] CRON resultado:", JSON.stringify(r));
-    } catch (e) {
-      console.error("[Mundial] CRON error:", e);
-    }
-  }, { timezone: "America/Costa_Rica" });
-  console.log("[Mundial] CRON registrado: 6:00 PM CR diario");
-} catch (e) {
-  console.log("[Mundial] node-cron no disponible:", e.message);
-}
-*/
-console.log("[Mundial] CRON diario DESACTIVADO (Mundial terminado)");
+// El cron se apago el 15-sep-2026 y el endpoint manual se quito el 1-ene-2027.
+// La logica sigue en services/mundialBroadcast.js, pero nada la llama.
+console.log("[Mundial] Campana RETIRADA (sin cron ni endpoint)");
 
 // ================================
 // ALPADEL — campana de la nueva app (junio 2026): RETIRADA
