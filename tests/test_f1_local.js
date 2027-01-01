@@ -15,6 +15,8 @@ require.cache[require.resolve("@upstash/redis")] = {
 // Extraemos las funciones directo del archivo sin levantar el servidor
 const fs = require("fs");
 const src = fs.readFileSync("./index.js", "utf8");
+// getPlazaSchedule y getClosedNotice usan horarioEspecial.
+var { horarioEspecial } = require("../services/horarioEspecial");
 
 // Aislamos solo las funciones puras que queremos probar
 const slice = src.slice(

@@ -8,6 +8,7 @@ Scripts de validación rápida para tandas de cambios. Cada uno se corre con `no
 | `test_link_builder.js` | `buildReservasLink()` — URLs con `?tipo` y `?tel` |
 | `test_bcg_local.js` | Promo del día (B/F1.3) y auto-nombre desde payload (G/F1.8) |
 | `test_alert_local.js` | Payload del alert de handoff y parseo de `HANDOFF_ALERT_NUMBERS` |
+| `test_horario_especial.js` | Cierres y horarios por fecha (`data/horarios_especiales.json`) |
 
 ## Cómo correrlos
 

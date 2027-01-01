@@ -426,8 +426,15 @@ async function getSimpleAIReply(messageText, context = {}) {
   // Roll, Duo coreano y Dedos de pollo teniéndolos todos en el prompt.
   const platillosLine = context.platillosConfirmados || "";
 
+  // Cierres por fecha (hoy y próximos 7 días). Mandan sobre la tabla HORARIOS.
+  const horarioLine = Array.isArray(context.avisosHorario) && context.avisosHorario.length
+    ? "HORARIO ESPECIAL, manda sobre la sección HORARIOS y no invites a venir en un " +
+      `día u hora en que estén cerrados:\n${context.avisosHorario.join("\n")}`
+    : "";
+
   const contextHeader = [
     platillosLine,
+    horarioLine,
     `Hoy es ${diaSemana}.`,
     estadoPlaza,
     promoLine,

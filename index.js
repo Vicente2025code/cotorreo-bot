@@ -24,6 +24,8 @@ const { idDeBoton } = require("./services/leerBoton");
 // Reconocer el eco de los mensajes interactivos del propio bot: ver
 // services/ecoDelBot.js. Sin esto el menu principal activaba un handoff falso.
 const ecoDelBot = require("./services/ecoDelBot");
+// Cierres y horarios por fecha: ver services/horarioEspecial.js.
+const { horarioEspecial } = require("./services/horarioEspecial");
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -338,23 +340,22 @@ function containsBlockedAIIntent(text) {
 //   Lun-Jue: 11:00 - 22:00
 //   Vie-Sab: 11:00 - 24:00 (medianoche)
 //   Dom:     09:00 - 22:00
+// Las excepciones por fecha están en data/horarios_especiales.json.
 function getPlazaSchedule() {
-  const now = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Costa_Rica" }));
-  const dow = now.getDay(); // 0 = domingo
-  const hour = now.getHours() + now.getMinutes() / 60;
-  let openHour, closeHour;
-  if (dow === 0)            { openHour = 9;  closeHour = 22; } // domingo
-  else if (dow >= 1 && dow <= 4) { openHour = 11; closeHour = 22; } // lunes a jueves
-  else                       { openHour = 11; closeHour = 24; } // viernes y sábado
-  const isOpen = hour >= openHour && hour < closeHour;
-  return { isOpen, openHour, closeHour, dow };
+  return horarioEspecial.estadoPlaza();
 }
 
 function getClosedNotice() {
-  const { isOpen, openHour } = getPlazaSchedule();
-  if (isOpen) return "";
-  const openLabel = `${Math.floor(openHour)}:00 ${openHour < 12 ? "am" : "pm"}`;
-  return `⏰ *Plaza Cotorreo está cerrado ahora.* Abrimos hoy a las ${openLabel}.\nMientras tanto, te dejo el menú para que vayás viendo 👇\n\n`;
+  if (getPlazaSchedule().isOpen) return "";
+  const cierre = horarioEspecial.avisoDeHoy() ||
+    `⏰ *Plaza Cotorreo está cerrado ahora.* Abrimos ${horarioEspecial.proximaApertura()}.`;
+  return `${cierre}\nMientras tanto, te dejo el menú para que vayás viendo 👇\n\n`;
+}
+
+// Cola para las pantallas de horario: cierres de hoy y de los próximos 7 días.
+function getHorarioEspecialCola() {
+  const avisos = horarioEspecial.avisosProximos();
+  return avisos.length ? `\n\n${avisos.join("\n\n")}` : "";
 }
 
 // F1.3 — Promo del día. Calculada en código (no en prompt LLM) para evitar
@@ -2235,6 +2236,23 @@ async function whatsappHandler(req, res) {
     }
 
     // ================================
+    // CIERRES Y HORARIOS POR FECHA
+    // Va antes del shortcut de reservas: "¿pádel hoy?" en un día cerrado recibía
+    // el link para reservar. El handoff ya se revisó arriba, así que con una
+    // persona atendiendo el bot sigue callado. Quejas, pedidos en curso y "quiero
+    // hablar con alguien" siguen su camino de siempre. No toca userState.
+    // ================================
+    if (!hasActiveUserFlow(userState[from], profile) &&
+        !requiereHumano(text) && !containsBlockedAIIntent(text)) {
+      const avisoHorario = horarioEspecial.respuestaPara(text);
+      if (avisoHorario) {
+        await sendWatiMessage(from, avisoHorario);
+        logEvent("horario_especial_sent", { from, text_preview: (text || "").slice(0, 60) });
+        return res.sendStatus(200);
+      }
+    }
+
+    // ================================
     // SHORTCUT RESERVAS — mandar link de form
     // (Reemplaza el flujo conversacional viejo de reservas que no funcionaba.
     //  Solo intercepta si NO hay flujo activo crítico — para no romper carrito,
@@ -2472,7 +2490,9 @@ async function whatsappHandler(req, res) {
         let aiReply = await getSimpleAIReply(text, {
           diaSemana,
           plazaAbierto: schedule.isOpen,
-          promoDelDia: getPromoDelDia(),
+          // Un día cerrado no tiene promo que ofrecer.
+          promoDelDia: schedule.cerradoTodoElDia ? "" : getPromoDelDia(),
+          avisosHorario: horarioEspecial.avisosProximos(),
           // Lista cerrada de rollos del 2x1. Va como contexto para que la IA
           // nunca invente cuáles aplican si la pregunta se le escapa al
           // interceptor F1.10.
@@ -2675,7 +2695,7 @@ async function whatsappHandler(req, res) {
 
       if (text === "3") {
         userState[from] = "PLAZA_HORARIOS"
-        await sendWatiMessage(from, "⏰ Horarios Plaza Cotorreo\n\n🗓️ Lunes a jueves: 11:00 am – 10:00 pm\n🗓️ Viernes y sábado: 11:00 am – 12:00 md\n🗓️ Domingo: 9:00 am – 10:00 pm\n\n9️⃣ Volver al menú anterior\n0️⃣ Volver al menú principal");
+        await sendWatiMessage(from, "⏰ Horarios Plaza Cotorreo\n\n🗓️ Lunes a jueves: 11:00 am – 10:00 pm\n🗓️ Viernes y sábado: 11:00 am – 12:00 md\n🗓️ Domingo: 9:00 am – 10:00 pm" + getHorarioEspecialCola() + "\n\n9️⃣ Volver al menú anterior\n0️⃣ Volver al menú principal");
         return res.sendStatus(200);
       }
 
@@ -3352,7 +3372,7 @@ if (userState[from] === "RESERVA_DURACION") {
 ☀️ Domingos: ₡6.000 todo el día
 
 ⏰ Horario de canchas:
-- Lunes a domingo: 7:00 am – 10:00 pm
+- Lunes a domingo: 7:00 am – 10:00 pm${getHorarioEspecialCola()}
 
 📌 Para reservar, vuelve y elige "Reservar".
 

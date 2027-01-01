@@ -3,6 +3,8 @@
 
 const fs = require("fs");
 const src = fs.readFileSync("./index.js", "utf8");
+// getPlazaSchedule y getClosedNotice usan horarioEspecial.
+var { horarioEspecial } = require("../services/horarioEspecial");
 
 // Aislar funciones relevantes
 const helpersStart = src.indexOf("function getPlazaSchedule");
