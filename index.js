@@ -3853,25 +3853,11 @@ try {
 console.log("[Mundial] CRON diario DESACTIVADO (Mundial terminado)");
 
 // ================================
-// ALPADEL — campana de la nueva app (junio 2026), solo manual
+// ALPADEL — campana de la nueva app (junio 2026): RETIRADA
 // ================================
-const alpadelBroadcast = require("./services/alpadelBroadcast");
-app.post("/cron/alpadel-broadcast", async (req, res) => {
-  const token = req.query.token || req.headers["x-cron-token"];
-  const expected = process.env.MUNDIAL_CRON_TOKEN || "MAR2103-mundial-cron";
-  if (token !== expected) return res.status(401).json({ error: "token invalido" });
-  const force = req.query.force === "true";
-  try {
-    const r = await alpadelBroadcast.ejecutarAlpadel({ force });
-    res.json(r);
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// El cron se quito el 1-ene-2027: "0 12 6 6 *" no lleva ano, asi que se
-// repetia cada 6 de junio. Solo queda el endpoint manual, con token.
-console.log("[Alpadel] CRON DESACTIVADO (campana de junio 2026)");
+// El 1-ene-2027 se quitaron el cron y el endpoint manual. La logica sigue en
+// services/alpadelBroadcast.js, pero nada la llama.
+console.log("[Alpadel] Campana de junio 2026 RETIRADA (sin cron ni endpoint)");
 
 // ================================
 // VIGILANTE DE ESPERA — CRON cada 5 min + endpoint manual
