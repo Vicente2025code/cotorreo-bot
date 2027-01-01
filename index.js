@@ -3853,7 +3853,7 @@ try {
 console.log("[Mundial] CRON diario DESACTIVADO (Mundial terminado)");
 
 // ================================
-// ALPADEL — CRON ONE-SHOT: sabado 6 jun 2026 a las 12:00 PM CR
+// ALPADEL — campana de la nueva app (junio 2026), solo manual
 // ================================
 const alpadelBroadcast = require("./services/alpadelBroadcast");
 app.post("/cron/alpadel-broadcast", async (req, res) => {
@@ -3869,22 +3869,9 @@ app.post("/cron/alpadel-broadcast", async (req, res) => {
   }
 });
 
-try {
-  const cron = require("node-cron");
-  // "0 12 6 6 *" = 12:00 PM del 6 de junio (mes 6, dia 6)
-  cron.schedule("0 12 6 6 *", async () => {
-    console.log("[Alpadel] CRON disparado sabado 12pm CR");
-    try {
-      const r = await alpadelBroadcast.ejecutarAlpadel({});
-      console.log("[Alpadel] CRON resultado:", JSON.stringify(r));
-    } catch (e) {
-      console.error("[Alpadel] CRON error:", e);
-    }
-  }, { timezone: "America/Costa_Rica" });
-  console.log("[Alpadel] CRON registrado: sabado 6 jun 12:00 PM CR (one-shot)");
-} catch (e) {
-  console.log("[Alpadel] node-cron no disponible:", e.message);
-}
+// El cron se quito el 1-ene-2027: "0 12 6 6 *" no lleva ano, asi que se
+// repetia cada 6 de junio. Solo queda el endpoint manual, con token.
+console.log("[Alpadel] CRON DESACTIVADO (campana de junio 2026)");
 
 // ================================
 // VIGILANTE DE ESPERA — CRON cada 5 min + endpoint manual
